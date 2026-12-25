@@ -266,13 +266,24 @@ class MatchGetComponent extends Component
         return $logs;
     }
 
+    /**
+     * @param array $logs
+     * @return array<string, mixed>
+     */
     private function getCalcFromLogs(array $logs): array
     {
-        $calc = array();
-        $calc['maxOffset'] = 0;
-        $calc['minOffset'] = 9999;
-        $calc['photos'] = array();
-        $calc['score'] = array();
+        $calc = [
+            'maxOffset' => 0,
+            'minOffset' => 9999,
+            'photos' => [],
+            'score' => [],
+        ];
+
+        /** @var array<string, array<int, array<int|string, int>>> $counts */
+        $counts = [];
+        /** @var array<string, array<int, array<int|string, array<int, int|float>>>> $reEntryTimes */
+        $reEntryTimes = [];
+        $foulNames = [];
 
         $offsetCount = 0;
         $allOffset = 0;
@@ -280,158 +291,188 @@ class MatchGetComponent extends Component
         $matcheventFoulPersonal = false;
 
         foreach ($logs as $l) {
-            if (isset($l['matchevent']) && is_array($calc['score']) && is_array($calc['photos'])) {
-                $code = (string)($l['matchevent']->code);
-                $teamId = (int)($l['team_id'] ?? 0);
+            if (!isset($l['matchevent'])) {
+                continue;
+            }
 
-                //Adding Calculated Fields
-                if ($teamId > 0) {
-                    $calc['score'][$teamId] ??= 0;
+            $event = $l['matchevent'];
+            $code = (string)$event->code;
+            $teamId = (int)($l['team_id'] ?? 0);
 
-                    if (str_contains($code, 'FOUL_')) { // Card and Foul score
-                        $calc['foulOutLogIds'] ??= array();
-                        $calc['doubleYellowLogIds'] ??= array();
-                        $calc[$code] ??= array();
+            // Adding calculated fields
+            if ($teamId > 0) {
+                $calc['score'][$teamId] ??= 0;
 
-                        if (is_array($calc[$code])) {
-                            $calc[$code][$teamId] ??= array();
+                if (str_contains($code, 'FOUL_')) { // Card and foul score
+                    $calc['foulOutLogIds'] ??= [];
+                    $calc['doubleYellowLogIds'] ??= [];
 
-                            $code .= '_V2';
-                            $calc[$code][$teamId][$l['playerNumber']]['count'] ??= 0;
-                            $calc[$code]['name'] = $l['matchevent']->name;
+                    $player = $l['playerNumber'];
 
-                            if ($l['matchevent']->showOnSportsOnly == 1) { // BB only
-                                $calc['FOUL_PERSONAL_V2'][$teamId][$l['playerNumber']]['count'] ??= 0; // needed for later increment
+                    $counts[$code][$teamId] ??= []; // entry without _V2
 
-                                if (str_starts_with($code, 'FOUL_PERSONAL')) {
-                                    $matcheventFoulPersonal = $l['matchevent'];
-                                }
-                                if (str_starts_with($code, 'FOUL_TECH_FLAGR')) { // add tech. foul to pers. foul count
-                                    if ($calc['FOUL_PERSONAL_V2'][$teamId][$l['playerNumber']]['count'] >= 0) { // add only if not foul-out yet
-                                        $calc['FOUL_PERSONAL_V2'][$teamId][$l['playerNumber']]['count']++;
-                                    }
-                                }
-                            }
+                    $code .= '_V2';
+                    $counts[$code][$teamId][$player] ??= 0;
+                    $foulNames[$code] = $event->name;
 
-                            if ($calc[$code][$teamId][$l['playerNumber']]['count'] >= 0) { // add only if not foul-out yet
-                                $calc[$code][$teamId][$l['playerNumber']]['count']++;
-                            }
+                    if ($event->showOnSportsOnly == 1) { // BB only
+                        $counts['FOUL_PERSONAL_V2'][$teamId][$player] ??= 0; // needed for later increment
 
-                            if ($l['matchevent']->playerFouledOutAfter
-                                && $calc[$code][$teamId][$l['playerNumber']]['count'] >= $l['matchevent']->playerFouledOutAfter) {
-                                // set negative value as marker to foul-out players
-                                $calc[$code][$teamId][$l['playerNumber']]['count'] *= -1;
-                                $calc['foulOutLogIds'][] = $l['id'];
-                            }
+                        if (str_starts_with($code, 'FOUL_PERSONAL')) {
+                            $matcheventFoulPersonal = $event;
+                        }
 
-                            if ($l['matchevent']->showOnSportsOnly == 1) { // BB only
-                                // needed for case PF+PF+TF: set negative value as marker to foul-out players
-                                if ($matcheventFoulPersonal
-                                    && $calc['FOUL_PERSONAL_V2'][$teamId][$l['playerNumber']]['count'] >= $matcheventFoulPersonal->playerFouledOutAfter) {
-                                    $calc['FOUL_PERSONAL_V2'][$teamId][$l['playerNumber']]['count'] *= -1;
-                                    $calc['foulOutLogIds'][] = $l['id'];
-                                }
-                            }
+                        // add tech. foul to pers. foul count, only if not fouled out yet
+                        if (
+                            str_starts_with($code, 'FOUL_TECH_FLAGR')
+                            && $counts['FOUL_PERSONAL_V2'][$teamId][$player] >= 0
+                        ) {
+                            $counts['FOUL_PERSONAL_V2'][$teamId][$player]++;
+                        }
+                    }
 
-                            if (str_starts_with($code, 'FOUL_CARD_YELLOW') && $calc[$code][$teamId][$l['playerNumber']]['count'] > 1) {
-                                $calc['doubleYellowLogIds'][] = $l['id'];
-                            }
+                    if ($counts[$code][$teamId][$player] >= 0) { // add only if not fouled out yet
+                        $counts[$code][$teamId][$player]++;
+                    }
 
-                            if ($l['matchevent']->playerFoulSuspMinutes) {  // Fouls with suspension
-                                $rtime = DateTime::createFromFormat('Y-m-d H:i:s', $l['datetimeSent']->i18nFormat('yyyy-MM-dd HH:mm:ss'));
-                                $rtime = $rtime->addMinutes($l['matchevent']->playerFoulSuspMinutes);
+                    if (
+                        $event->playerFouledOutAfter
+                        && $counts[$code][$teamId][$player] >= $event->playerFouledOutAfter
+                    ) {
+                        // negative value as marker for fouled-out players
+                        $counts[$code][$teamId][$player] *= -1;
+                        $calc['foulOutLogIds'][] = $l['id'];
+                    }
 
-                                if ($rtime > DateTime::now()) {
-                                    $calc[$code][$teamId][$l['playerNumber']]['reEntryTime'][$l['id']] = $rtime->diffInSeconds(DateTime::now());
-                                }
-                            }
+                    // needed for case PF+PF+TF
+                    if (
+                        $event->showOnSportsOnly == 1
+                        && $matcheventFoulPersonal
+                        && $counts['FOUL_PERSONAL_V2'][$teamId][$player] >= $matcheventFoulPersonal->playerFouledOutAfter
+                    ) {
+                        $counts['FOUL_PERSONAL_V2'][$teamId][$player] *= -1;
+                        $calc['foulOutLogIds'][] = $l['id'];
+                    }
+
+                    if (
+                        str_starts_with($code, 'FOUL_CARD_YELLOW')
+                        && $counts[$code][$teamId][$player] > 1
+                    ) {
+                        $calc['doubleYellowLogIds'][] = $l['id'];
+                    }
+
+                    if ($event->playerFoulSuspMinutes) { // Fouls with suspension
+                        $rtime = DateTime::createFromFormat('Y-m-d H:i:s', $l['datetimeSent']->i18nFormat('yyyy-MM-dd HH:mm:ss'));
+                        $rtime = $rtime->addMinutes($event->playerFoulSuspMinutes);
+
+                        if ($rtime > DateTime::now()) {
+                            $reEntryTimes[$code][$teamId][$player][$l['id']] = $rtime->diffInSeconds(DateTime::now());
                         }
                     }
                 }
+            }
 
-                switch ($code) {
-                    case 'LOGIN':
-                        $calc['isLoggedIn'] = 1;
-                        $calc['wasLoggedIn'] = 1;
-                        break;
-                    case 'ON_PLACE_REF':
-                        $calc['isRefereeOnPlace'] = 1;
-                        break;
-                    case 'ON_PLACE_TEAM1':
-                        $calc['isTeam1OnPlace'] = 1;
-                        break;
-                    case 'ON_PLACE_TEAM2':
-                        $calc['isTeam2OnPlace'] = 1;
-                        break;
-                    case 'MATCH_START':
-                        $calc['isMatchStarted'] = 1;
-                        $calc['isMatchLive'] = 1;
-                        break;
-                    case 'MATCH_END':
-                        $calc['isMatchLive'] = 0;
-                        $calc['isMatchEnded'] = 1;
-                        break;
-                    case 'RESULT_WIN_NONE':
-                        $calc['teamWon'] = 0; // Remis
-                        break;
-                    case 'RESULT_WIN_TEAM1':
-                        $calc['teamWon'] = 1;
-                        break;
-                    case 'RESULT_WIN_TEAM2':
-                        $calc['teamWon'] = 2;
-                        break;
-                    case 'MATCH_CONCLUDE':
-                        $calc['isMatchConcluded'] = 1;
-                        $calc['isMatchLive'] = 0;
-                        $calc['isMatchEnded'] = 1;
-                        break;
-                    case 'RESULT_CONFIRM':
-                        $calc['isResultConfirmed'] = 1;
-                        $calc['isMatchConcluded'] = 1;
-                        $calc['isMatchStarted'] = 1; // ! needed
-                        $calc['isMatchLive'] = 0;
-                        $calc['isMatchEnded'] = 1;
-                        break;
-                    case 'PHOTO_UPLOAD':
-                        $calc['photos'][] = array('id' => $l['id'], 'checked' => $l['playerNumber']);
-                        break;
-                    case 'LOGOUT':
-                        $calc['isLoggedIn'] = 0; // sic!
-                        break;
-
-                    case 'GOAL_1POINT':
-                        $calc['score'][$teamId] += 1;
-                        break;
-                    case 'GOAL_2POINT':
-                        $calc['score'][$teamId] += 2;
-                        break;
-                    case 'GOAL_3POINT':
-                        $calc['score'][$teamId] += 3;
-                        break;
-                }
-
-                $calc['isMatchReadyToStart'] = (int)($calc['isRefereeOnPlace'] ?? 0) * (int)($calc['isTeam1OnPlace'] ?? 0) * (int)($calc['isTeam2OnPlace'] ?? 0);
-
-                if ($l['datetimeSent']) {
-                    $offset = $l['datetime']->diffInSeconds($l['datetimeSent']) % 3600; // clear timezone difference by modulus
-                    if ($offset < 1000) { // ignore offsets like 3599
-                        $offsetCount++;
-                        $calc['maxOffset'] = max($calc['maxOffset'], $offset);
-                        $calc['minOffset'] = min($calc['minOffset'], $offset);
-                        $allOffset += $offset;
+            switch ($code) {
+                case 'LOGIN':
+                    $calc['isLoggedIn'] = 1;
+                    $calc['wasLoggedIn'] = 1;
+                    break;
+                case 'ON_PLACE_REF':
+                    $calc['isRefereeOnPlace'] = 1;
+                    break;
+                case 'ON_PLACE_TEAM1':
+                    $calc['isTeam1OnPlace'] = 1;
+                    break;
+                case 'ON_PLACE_TEAM2':
+                    $calc['isTeam2OnPlace'] = 1;
+                    break;
+                case 'MATCH_START':
+                    $calc['isMatchStarted'] = 1;
+                    $calc['isMatchLive'] = 1;
+                    break;
+                case 'MATCH_END':
+                    $calc['isMatchLive'] = 0;
+                    $calc['isMatchEnded'] = 1;
+                    break;
+                case 'RESULT_WIN_NONE':
+                    $calc['teamWon'] = 0; // Remis
+                    break;
+                case 'RESULT_WIN_TEAM1':
+                    $calc['teamWon'] = 1;
+                    break;
+                case 'RESULT_WIN_TEAM2':
+                    $calc['teamWon'] = 2;
+                    break;
+                case 'MATCH_CONCLUDE':
+                    $calc['isMatchConcluded'] = 1;
+                    $calc['isMatchLive'] = 0;
+                    $calc['isMatchEnded'] = 1;
+                    break;
+                case 'RESULT_CONFIRM':
+                    $calc['isResultConfirmed'] = 1;
+                    $calc['isMatchConcluded'] = 1;
+                    $calc['isMatchStarted'] = 1; // ! needed
+                    $calc['isMatchLive'] = 0;
+                    $calc['isMatchEnded'] = 1;
+                    break;
+                case 'PHOTO_UPLOAD':
+                    $calc['photos'][] = ['id' => $l['id'], 'checked' => $l['playerNumber']];
+                    break;
+                case 'LOGOUT':
+                    $calc['isLoggedIn'] = 0; // sic!
+                    break;
+                case 'GOAL_1POINT':
+                case 'GOAL_2POINT':
+                case 'GOAL_3POINT':
+                    if ($teamId > 0) {
+                        // the digit at position 5 is the number of points
+                        $calc['score'][$teamId] += (int)$code[5];
                     }
-                    $lastAliveTime = $l['datetime'];
+                    break;
+            }
+
+            $calc['isMatchReadyToStart'] = (int)($calc['isRefereeOnPlace'] ?? 0)
+                * (int)($calc['isTeam1OnPlace'] ?? 0)
+                * (int)($calc['isTeam2OnPlace'] ?? 0);
+
+            if ($l['datetimeSent']) {
+                $offset = $l['datetime']->diffInSeconds($l['datetimeSent']) % 3600; // clear timezone difference by modulus
+                if ($offset < 1000) { // ignore offsets like 3599
+                    $offsetCount++;
+                    $calc['maxOffset'] = max($calc['maxOffset'], $offset);
+                    $calc['minOffset'] = min($calc['minOffset'], $offset);
+                    $allOffset += $offset;
                 }
+                $lastAliveTime = $l['datetime'];
             }
         }
 
         if ($lastAliveTime !== null) {
             $setting = $this->Cache->getSettings();
             $aliveDiff = $lastAliveTime->diffInSeconds(DateTime::now());
-            $calc['isLoggedIn'] = (int)($aliveDiff < ($setting['autoLogoutSecsAfter'] ?? 60)) * (int)($calc['isLoggedIn'] ?? 0);
+            $calc['isLoggedIn'] = (int)($aliveDiff < ($setting['autoLogoutSecsAfter'] ?? 60))
+                * (int)($calc['isLoggedIn'] ?? 0);
         }
 
         $calc['avgOffset'] = $offsetCount > 0 ? round($allOffset / $offsetCount, 2) : 0;
+
+        // merge foul data into the result
+        foreach ($counts as $key => $teams) {
+            $entry = [];
+            foreach ($teams as $team => $players) {
+                $entry[$team] = [];
+                foreach ($players as $player => $count) {
+                    $entry[$team][$player] = ['count' => $count];
+                    if (isset($reEntryTimes[$key][$team][$player])) {
+                        $entry[$team][$player]['reEntryTime'] = $reEntryTimes[$key][$team][$player];
+                    }
+                }
+            }
+            if (isset($foulNames[$key])) {
+                $entry['name'] = $foulNames[$key];
+            }
+            $calc[$key] = $entry;
+        }
 
         return $calc;
     }
