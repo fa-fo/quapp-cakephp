@@ -261,33 +261,30 @@ class MatchesController extends AppController
     {
         $settings = $this->Cache->getSettings();
 
-        $query = $this->Matches->find('all', array(
-            'contain' => array(
-                'Teams4' => array('fields' => array('name')),
-                'Groups'
-            ),
-            'conditions' => array(
+        $query = $this->Matches->find();
+
+        $teams = $query
+            ->select([
+                'key' => 'Matches.refereeTeamSubst_id',
+                'count' => $query->func()->count('*'),
+            ])
+            ->contain(['Teams4' => ['fields' => ['name']]])
+            ->innerJoinWith('Groups')
+            ->where([
                 'Groups.year_id' => $settings['currentYear_id'],
                 'Groups.day_id' => $settings['currentDay_id'],
-                'Matches.refereeTeamSubst_id IS NOT' => null
-            ),
-        ));
+                'Matches.refereeTeamSubst_id IS NOT' => null,
+            ])
+            ->groupBy(['Matches.refereeTeamSubst_id', 'Teams4.name'])
+            ->orderBy(['count' => 'DESC', 'Teams4.name' => 'ASC'])
+            ->all()
+            ->toList();
 
-        $teams = $query->select([
-            'count' => $query->func()->count('*')
-        ])
-            ->groupBy('refereeTeamSubst_id')
-            ->orderBy(array('count' => 'DESC'))
-            ->toArray();
-
-        $c = 0;
-        foreach ($teams as $t) {
-            $c++;
-            $t['key'] = $c;
+        foreach ($teams as $index => $team) {
+            $team->set('rank', $index + 1);
         }
 
-        $return['teams'] = $teams;
-        $this->apiReturn($return);
+        $this->apiReturn(['teams' => $teams]);
     }
 
     public function forceLogout(string $id = ''): void
