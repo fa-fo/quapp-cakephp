@@ -234,9 +234,8 @@ class CalcComponent extends Component
         /**
          * @var \Cake\Database\Connection $conn
          */
-        $conn->execute(file_get_contents(__DIR__ . "/../sql/setnull_team_calcTotal.sql"));
-        $conn->execute(file_get_contents(__DIR__ . "/../sql/update_team_calcTotal.sql"));
-        $conn->execute(file_get_contents(__DIR__ . "/../sql/update_team_calcPower.sql"), ['year_id' => $yearId]);
+        $conn->execute(file_get_contents(__DIR__ . "/../sql/update_team_calcTotal.sql") ?: '');
+        $conn->execute(file_get_contents(__DIR__ . "/../sql/update_team_calcPower.sql") ?: '', ['year_id' => $yearId]);
 
         // Add prev team names points:
         $conditionsArray = array('Teams.calcTotalRankingPoints IS NOT' => null, 'Teams.hidden' => 0);

@@ -1,3 +1,11 @@
+UPDATE teams
+SET calcTotalYears         = NULL,
+    calcTotalRankingPoints = NULL,
+    calcTotalPointsPerYear = NULL,
+    calcTotalChampionships = NULL,
+    calcTotalRanking       = NULL
+WHERE 1;
+
 UPDATE teams t1
     LEFT JOIN (
         SELECT q.*, (@rownum := @rownum + 1) AS rr
