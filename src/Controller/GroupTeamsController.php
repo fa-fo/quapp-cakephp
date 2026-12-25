@@ -283,7 +283,11 @@ class GroupTeamsController extends AppController
                 ));
 
                 if ($settings['groupsCount'] > 0) {
-                    $teamsCountPerGroup = ($groups->toArray())[0]->teamsCount;
+                    $g = ($groups->toArray())[0];
+                    /**
+                     * @var Group $g
+                     */
+                    $teamsCountPerGroup = $g->teamsCount;
                     $checks = (int)$doPrecheck > 0 ? $this->doPlaceNumberCheck(0) : array();
 
                     do {
@@ -388,6 +392,9 @@ class GroupTeamsController extends AppController
 
                         // temp set because of unique values
                         foreach ($groupTeams as $gt) {
+                            /**
+                             * @var GroupTeam $gt
+                             */
                             if ($gt->newPlaceNumber != $gt->placeNumber) {
                                 $gt->set('placeNumber', (int)(1000 + $gt->newPlaceNumber));
                                 $this->GroupTeams->save($gt);
@@ -395,6 +402,9 @@ class GroupTeamsController extends AppController
                         }
 
                         foreach ($groupTeams as $gt) {
+                            /**
+                             * @var GroupTeam $gt
+                             */
                             if ($gt->newPlaceNumber != $gt->placeNumber) {
                                 $gt->set('placeNumber', $gt->newPlaceNumber);
                                 $this->GroupTeams->save($gt);

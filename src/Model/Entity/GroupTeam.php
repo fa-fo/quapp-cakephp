@@ -26,6 +26,7 @@ use Cake\ORM\Entity;
  * @property \App\Model\Entity\Team $team
  *
  * @property int|null $prevPlaceNumber
+ * @property int|null $newPlaceNumber
  * @property int|null $prevGroupId
  * @property int|null $showBorderBottom
  * @property int|null $showBorderTop

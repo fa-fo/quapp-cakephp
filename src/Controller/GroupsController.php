@@ -111,7 +111,11 @@ class GroupsController extends AppController
                     $groupsCount = $groups->count();
 
                     if ($groupsCount > 0) {
-                        $teamsCountPerGroup = ($groups->toArray())[0]->teamsCount;
+                        $g = ($groups->toArray())[0];
+                        /**
+                         * @var Group $g
+                         */
+                        $teamsCountPerGroup = $g->teamsCount;
 
                         $orderArray = match ($mode) {
                             'random' => array('Teams.calcTotalPointsPerYear' => 'DESC'),
