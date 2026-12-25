@@ -9,8 +9,9 @@ use Cake\Datasource\FactoryLocator;
 
 class MatchTimelineImageComponent extends Component
 {
-    public function createMatchTimelineImage(\Cake\ORM\Entity $match, int $year_id): void
+    public function createMatchTimelineImage(\Cake\Datasource\EntityInterface $match, int $year_id): void
     {
+        return; // vorübergehend deaktiviert (todo)
         /**
          * @var Match4 $match
          */
