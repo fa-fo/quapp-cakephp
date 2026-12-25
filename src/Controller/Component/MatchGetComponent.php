@@ -153,8 +153,6 @@ class MatchGetComponent extends Component
                          * @var TeamYear|null $refereeTy
                          */
                         $row['isRefereeCanceled'] = $refereeTy ? $refereeTy->get('canceled') : 1;
-                    } else {
-                        unset($row['remarks']);
                     }
 
                     if (!$includeLogs) {
@@ -208,6 +206,10 @@ class MatchGetComponent extends Component
                         if ($adminView) {
                             $row['isResultOk'] = $this->isResultOk($row->toArray()) ? 1 : 0;
                         }
+                    }
+
+                    if (!$adminView && $this->getController()->getName() !== 'MatcheventLogs') {
+                        unset($row['remarks']);
                     }
 
                     if ($row['isPlayOff'] > 0) {

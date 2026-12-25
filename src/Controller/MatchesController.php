@@ -394,7 +394,7 @@ class MatchesController extends AppController
 
                         if ($settings['useLiveScouting']) {
                             $this->loadComponent('MatchTimelineImage');
-                            $this->MatchTimelineImage->createMatchTimelineImage($match, $settings['currentYear_id']);
+                            //$this->MatchTimelineImage->createMatchTimelineImage($match, $settings['currentYear_id']);
                         }
 
                         $return[$c] = $match->toArray();

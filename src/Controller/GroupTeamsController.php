@@ -136,6 +136,7 @@ class GroupTeamsController extends AppController
                 /**
                  * @var Group $group
                  */
+                $group->year = $this->Cache->getCurrentYear();
                 $group->groupTeams = $this->getRanking($group->toArray());
                 $group->date = $date;
             }

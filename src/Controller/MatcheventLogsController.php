@@ -45,12 +45,7 @@ class MatcheventLogsController extends AppController
                         $newLog->set('datetime', DateTime::now()->i18nFormat('yyyy-MM-dd HH:mm:ss'));
 
                         if ($this->MatcheventLogs->save($newLog)) {
-                            $logs = $this->MatchGet->getLogs($match_id);
-
-                            if (is_array($logs)) {
-                                $match['logsCalc'] = $logs['calc'];
-                            }
-
+                            $match = $this->getMatchAndLogs($match_id, 1);
                             $matchReturn = array($match);  // return full match infos
                         }
                     }
