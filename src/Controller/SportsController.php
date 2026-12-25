@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Model\Entity\Group;
+use App\Model\Entity\Sport;
 use Cake\Http\Client;
 
 /**
@@ -97,15 +99,21 @@ class SportsController extends AppController
             ))->toArray();
 
             foreach ($sports as $sport) {
-                $sport['fields'] = array();
+                /**
+                 * @var Sport $sport
+                 */
+                $sport->fields = array();
 
                 foreach ($groups as $group) {
+                    /**
+                     * @var Group $group
+                     */
                     $conditionsArray = array(
-                        'Groups.id' => $group['id'],
-                        'Sports.id' => $sport['id'],
+                        'Groups.id' => $group->id,
+                        'Sports.id' => $sport->id,
                     );
 
-                    $sport['fields'][$group['name']]['matches'] = $this->MatchGet->getMatches($conditionsArray);
+                    $sport->fields[$group->name]['matches'] = $this->MatchGet->getMatches($conditionsArray);
                 }
             }
 

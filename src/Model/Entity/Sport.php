@@ -14,6 +14,8 @@ use Cake\ORM\Entity;
  * @property int $goalFactor
  * @property string|null $color
  * @property string|null $icon
+ *
+ * @property array|null $fields
  */
 class Sport extends Entity
 {
