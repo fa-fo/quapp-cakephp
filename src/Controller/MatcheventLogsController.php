@@ -201,7 +201,7 @@ class MatcheventLogsController extends AppController
         $this->apiReturn($calc);
     }
 
-    private function getLastLog(int $match_id): array|\Cake\Datasource\EntityInterface|null
+    private function getLastLog(int $match_id): \Cake\Datasource\EntityInterface|null
     {
         return $this->MatcheventLogs->find('all', array(
             'conditions' => array('match_id' => $match_id, 'canceled' => 0),
@@ -210,7 +210,7 @@ class MatcheventLogsController extends AppController
         ))->first();
     }
 
-    private function getLastLogCancelable(int $match_id): array|\Cake\Datasource\EntityInterface|null
+    private function getLastLogCancelable(int $match_id): \Cake\Datasource\EntityInterface|null
     {
         return $this->MatcheventLogs->find('all', array(
             'conditions' => array('match_id' => $match_id, 'canceled' => 0, 'Matchevents.isCancelable' => 1),
@@ -401,9 +401,8 @@ class MatcheventLogsController extends AppController
 
         $c = -1;
         foreach ($photos as $ph) {
-            /** @var Match4eventLog{team1_id:int, team2_id:int} $ph */
             $c++;
-            if ($myTeamId == $ph->team1_id || $myTeamId == $ph->team2_id) {
+            if ($myTeamId == $ph->get('team1_id') || $myTeamId == $ph->get('team2_id')) {
                 $myPhotos[] = $c;
             }
         }
