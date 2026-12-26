@@ -22,6 +22,7 @@ use Cake\ORM\Entity;
  * @property \App\Model\Entity\Year $year
  * @property \App\Model\Entity\Team $team
  *
+ * @property int $countPushTokens
  * @property array $infos
  * @property array $group_team
  * @property \Cake\I18n\DateTime $date

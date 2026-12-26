@@ -51,7 +51,10 @@ class TeamYearsController extends AppController
         ))->toArray();
 
         foreach ($teamYears as $ty) {
-            $ty['countPushTokens'] = $this->fetchTable('PushTokens')->find()->where(['my_team_id' => $ty['team_id']])->count();
+            /**
+             * @var TeamYear $ty
+             */
+            $ty->countPushTokens = $this->fetchTable('PushTokens')->find()->where(['my_team_id' => $ty->team_id])->count();
         }
 
         $this->apiReturn($teamYears);
@@ -72,7 +75,10 @@ class TeamYearsController extends AppController
             ))->toArray();
 
             foreach ($teamYears as $ty) {
-                $ty['infos'] = $this->MatchGet->getMatchesByTeam($ty['team_id'], $settings['currentYear_id'], $settings['currentDay_id'], 1);
+                /**
+                 * @var TeamYear $ty
+                 */
+                $ty->infos = $this->MatchGet->getMatchesByTeam($ty->team_id, $settings['currentYear_id'], $settings['currentDay_id'], 1);
             }
 
             $this->viewBuilder()->setTemplatePath('pdf');
@@ -121,11 +127,13 @@ class TeamYearsController extends AppController
                  * @var TeamYear $ty
                  */
                 $g = $this->GroupGet->getGroupByTeamId($ty->team_id, $settings['currentYear_id'], $settings['currentDay_id']);
-                $gN = $this->GroupGet->getGroupPosNumber($g->id);
-
-                $ty->infos = $this->MatchGet->getMatchesByTeam($ty->team_id, $settings['currentYear_id'], $settings['currentDay_id'], 1);
+                $g1 = $groups[$this->GroupGet->getGroupPosNumber($g->id)];
+                /**
+                 * @var Group $g1
+                 */
                 $ty->date = DateTime::createFromFormat('Y-m-d H:i:s', $year['day' . $settings['currentDay_id']]->i18nFormat('yyyy-MM-dd HH:mm:ss'));
-                $ty->group = $groups[$gN];
+                $ty->group = $g1;
+                $ty->infos = $this->MatchGet->getMatchesByTeam($ty->team_id, $settings['currentYear_id'], $settings['currentDay_id'], 1);
             }
 
             $this->viewBuilder()->setTemplatePath('pdf');
@@ -367,6 +375,9 @@ class TeamYearsController extends AppController
             ))->toArray();
 
             foreach ($teamYears as $teamYear) {
+                /**
+                 * @var TeamYear $teamYear
+                 */
                 $scrData = $this->getScrData($teamYear, $year_id);
 
                 if ($scrData) {
@@ -376,8 +387,12 @@ class TeamYearsController extends AppController
                 }
             }
 
-            usort($teamYears, function ($a, $b) {
-                return $b->scrPoints <=> $a->scrPoints;
+            usort($teamYears, function ($t1, $t2) {
+                /**
+                 * @var TeamYear $t1
+                 * @var TeamYear $t2
+                 */
+                return $t2->scrPoints <=> $t1->scrPoints;
             });
 
             $c = 0;
@@ -412,7 +427,9 @@ class TeamYearsController extends AppController
                 'contain' => array('Teams'),
                 'conditions' => array('TeamYears.team_id' => $team_id, 'TeamYears.year_id' => $year_id),
             ))->first();
-
+            /**
+             * @var TeamYear $teamYear
+             */
             $scrData = $this->getScrData($teamYear, $year_id);
 
             $this->apiReturn($scrData);
