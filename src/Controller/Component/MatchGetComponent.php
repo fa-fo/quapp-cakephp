@@ -171,7 +171,7 @@ class MatchGetComponent extends Component
                             if ($row['isTest']) {
                                 $row['isTime2login'] = 1;
 
-                                // set test time for isTime2matchEnd and isTime2confirm
+                                // set test time for isTime2...
                                 $s3 = DateTime::now()->i18nFormat('yyyy-MM-dd HH:');
                                 $s4 = DateTime::now()->i18nFormat('mm');
                                 $mt = $s3 . ((int)$s4 > 29 ? '30' : '00') . ':00'; // set to full half hour
@@ -179,6 +179,7 @@ class MatchGetComponent extends Component
                             }
                         }
                         if ($includeLogs) {
+                            $row['isTime2swapSides'] = ($now > $stime->addMinutes($settings['time2MatchEndMinAfterFrom'] / 2) && $now < $stime->addMinutes($settings['time2MatchEndMinAfterFrom'] / 2 + 1)) ? 1 : 0;
                             $row['isTime2matchEnd'] = ($now > $stime->addMinutes($settings['time2MatchEndMinAfterFrom'])) ? 1 : 0;
                             $row['isTime2confirm'] = ($now > $stime->addMinutes($settings['time2ConfirmMinsAfterFrom']) && $now < $stime->addMinutes($settings['time2ConfirmMinsAfterUntil']))
                                 ? 1
