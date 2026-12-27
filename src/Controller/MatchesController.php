@@ -7,6 +7,7 @@ use App\Model\Entity\Group;
 use App\Model\Entity\GroupTeam;
 use App\Model\Entity\Match4;
 use App\Model\Entity\Match4schedulingPattern;
+use App\Model\Entity\TeamYear;
 use Cake\I18n\DateTime;
 
 /**
@@ -390,7 +391,7 @@ class MatchesController extends AppController
                         $this->fetchTable('MatcheventLogs')->save($newLog);
 
                         if ($settings['useLiveScouting']) {
-                            $this->loadComponent('MatchTimelineImage');
+                            //$this->loadComponent('MatchTimelineImage');
                             //$this->MatchTimelineImage->createMatchTimelineImage($match, $settings['currentYear_id']);
                         }
 
@@ -483,6 +484,9 @@ class MatchesController extends AppController
                     $canceledTeamsArray = array();
                     if ($teamYearsCanceled) {
                         foreach ($teamYearsCanceled as $ty) {
+                            /**
+                             * @var TeamYear $ty
+                             */
                             $canceledTeamsArray[] = $ty->team_id;
                         }
                     }

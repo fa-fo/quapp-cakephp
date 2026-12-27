@@ -5,6 +5,7 @@ namespace App\Controller;
 
 use App\Model\Entity\GroupTeam;
 use App\Model\Entity\Match4;
+use App\Model\Entity\Year;
 use Cake\Cache\Cache;
 use Cake\Datasource\ConnectionManager;
 use Cake\I18n\DateTime;
@@ -21,6 +22,7 @@ class YearsController extends AppController
 {
     public function getCurrent(): void
     {
+        // todo: deprecated: after V2.0.1 complete rollout: function not needed anymore
         $year = $this->Cache->getCurrentYear()->toArray();
 
         $year['settings'] = $this->Cache->getSettings();
@@ -30,9 +32,6 @@ class YearsController extends AppController
         $year['isStart'] = 1;
 
         $this->apiReturn($year);
-
-        // todo: after V2.0 complete rollout: simplify: $this->apiReturn(array('isStart' => '1'));  // SIC!
-        // todo: deprecated: after V2.0.1 complete rollout: function not needed anymore
     }
 
     public function all(): void
@@ -115,7 +114,9 @@ class YearsController extends AppController
                     // check if new year already exists
                     $newYear = $this->Years->find('all')->where(['name' => $postData['name']])->first();
                     $newYear = $newYear ?: $this->Years->newEmptyEntity();
-
+                    /**
+                     * @var Year $newYear
+                     */
                     $newYear->set('name', $postData['name']);
                     $newYear->set('day1', $postData['day1']);
                     $newYear->set('day2', $postData['day2'] != '' ? $postData['day2'] : null);
@@ -417,7 +418,7 @@ class YearsController extends AppController
         }
     }
 
-    public function shufflePattern24toAvoidTripples(): void
+    public function shufflePattern24toAvoidTriples(): void
     {
         $return = array();
         $query = $this->fetchTable('MatchschedulingPattern24')->find('all');
@@ -437,7 +438,7 @@ class YearsController extends AppController
 
             $pn_array = array();
             foreach ($result as $newRoundId => $r) {
-                $pn_array[$newRoundId] = array_merge(explode(',', $r['field1']), explode(',', $r['field2']));
+                $pn_array[$newRoundId] = array_merge(explode(',', $r->field1), explode(',', $r->field2));
             }
 
             $found = array();
@@ -450,30 +451,30 @@ class YearsController extends AppController
             }
 
             $doubles = 0;
-            $tripples = 0;
+            $triples = 0;
             foreach ($found as $pn => $a) {
                 for ($j = 1; $j < count($a); $j++) {
                     if ($a[$j] == $a[$j - 1] + 1) {
                         $doubles++;
                     }
                     if ($j >= 2 && $a[$j] == $a[$j - 1] + 1 && $a[$j] == $a[$j - 2] + 2) {
-                        $tripples++;
+                        $triples++;
                     }
                 }
             }
             //$return[] = $doubles;
 
-            if ($tripples == 0) {
+            if ($triples == 0) {
                 //$return[] = $found;
 
                 $a1 = array();
                 foreach ($result as $r) {
-                    $a1[] = $r['round_id'];
+                    $a1[] = $r->round_id;
                 }
                 $return[] = $a1;
                 break;
             }
-        } while ($tripples > 0);
+        } while ($triples > 0);
 
         $this->apiReturn($return);
     }
@@ -488,7 +489,7 @@ class YearsController extends AppController
 
         $pn_array = array();
         foreach ($result as $r) {
-            $pn_array[$r['round_id']] = array_merge(explode(',', $r['field1']), explode(',', $r['field2']));
+            $pn_array[$r->round_id] = array_merge(explode(',', $r->field1), explode(',', $r->field2));
         }
 
         $found = array();
@@ -501,18 +502,18 @@ class YearsController extends AppController
         }
 
         $doubles = 0;
-        $tripples = 0;
+        $triples = 0;
         foreach ($found as $pn => $a) {
             for ($j = 1; $j < count($a); $j++) {
                 if ($a[$j] == $a[$j - 1] + 1) {
                     $doubles++;
                 }
                 if ($j >= 2 && $a[$j] == $a[$j - 1] + 1 && $a[$j] == $a[$j - 2] + 2) {
-                    $tripples++;
+                    $triples++;
                 }
             }
         }
-        $return[] = $tripples;
+        $return[] = $triples;
 
         $this->apiReturn($found);
     }
