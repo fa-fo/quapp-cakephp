@@ -198,12 +198,18 @@ class TeamsController extends AppController
         $this->apiReturn($return);
     }
 
+    /**
+     * Erzeugt zu Testzwecken ein zufälliges RefereePref-Suffix für die 4 Sportarten, z. B. ";1;1;0;1".
+     *
+     * @return string Vier durch Semikolon getrennte Werte mit führendem Semikolon
+     */
     private function randomSuffix(): string
     {
-        $vals = [1, 1, 1, 1];
-        $pool = [0, 0, 1, 2, 2, 2, 2, 2, 2, 3];
-        $zeroIndex = $pool[array_rand($pool)];
-        if (rand(0, 9) < 9) $vals[$zeroIndex] = 0;
+        $vals = [1, 1, 1, 1]; // Ausgangswert aller vier Sportarten BB,FB,HB,VB
+        $pool = [0, 0, 1, 2, 2, 2, 2, 2, 2, 3]; // Je öfter ein 0-based-sport-index vorkommt, desto wahrscheinlicher wird er gewählt (und dann auf 0 gesetzt)
+        $zeroIndex = $pool[array_rand($pool)]; // zufälligen Index (0-3) aus dem gewichteten Pool wählen
+        if (rand(0, 9) < 9) $vals[$zeroIndex] = 0; // Mit x% Wahrscheinlichkeit die gewählte Sportart auf 0 setzen
+
         return ';' . implode(';', $vals);
     }
 
